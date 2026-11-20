@@ -11,7 +11,7 @@ docker compose build          # build locally
 docker compose up             # run
 ```
 
-Release: push a `v*` tag → GitHub Actions builds multi-arch (amd64/arm64) and pushes to Docker Hub. The image tag is always `8.3-fpm` regardless of git tag.
+Release: push a `v*` tag → GitHub Actions builds each architecture on a native runner (amd64 on `ubuntu-latest`, arm64 on `ubuntu-24.04-arm`, no QEMU), pushes by digest, then a merge job combines both digests into the multi-arch manifest and inspects it. The image tag is always `8.3-fpm` regardless of git tag.
 
 ## Gotchas
 
