@@ -1,0 +1,120 @@
+name: docker-publish
+
+on:
+  push:
+    branches:
+      - nginx-ws-fpm
+    tags:
+      - "v*-nginx-ws-fpm"
+  pull_request:
+    branches:
+      - nginx-ws-fpm
+    paths:
+      - Dockerfile
+      - default.conf.template
+      - .dockerignore
+      - .github/workflows/docker-publish.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-publish-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGE_NAME: mmhk/php-docker
+
+jobs:
+  build:
+    name: Build and push linux/amd64 + linux/arm64
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v4
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to Docker Hub
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Derive image metadata
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=nginx-ws-fpm
+            type=sha,format=short,prefix=nginx-ws-fpm-
+            type=ref,event=tag
+
+      - name: Build and push
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          annotations: ${{ steps.meta.outputs.annotations }}
+          provenance: true
+          sbom: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  smoke:
+    name: Smoke test amd64 image
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build amd64 image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: nginx-ws-fpm:smoke
+          cache-from: type=gha
+
+      - name: Serve a page through the image
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/site"
+          echo "smoke-ok" > "${RUNNER_TEMP}/site/index.html"
+
+          docker run -d --name nginx-smoke \
+            -p 8080:80 \
+            --add-host php:127.0.0.1 \
+            -e WS_PROXY_HOST=http://127.0.0.1:5342 \
+            -e FPM_HOST=php:9000 \
+            -v "${RUNNER_TEMP}/site:/var/www/html:ro" \
+            nginx-ws-fpm:smoke
+
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8080/ -o "${RUNNER_TEMP}/body"; then
+              break
+            fi
+            sleep 1
+          done
+
+          test -s "${RUNNER_TEMP}/body"
+          grep -qx smoke-ok "${RUNNER_TEMP}/body"
+
+      - name: Show container logs
+        if: failure()
+        run: docker logs nginx-smoke || true
