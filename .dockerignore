@@ -1,0 +1,18 @@
+# Only default.conf.template is needed to build the image; the rest is dev-only.
+
+# vcs / ci
+.git
+.github
+.gitignore
+
+# docker meta
+.dockerignore
+docker-compose.yml
+
+# docs
+AGENTS.md
+README.md
+LICENSE
+
+# untracked local leftovers
+caddy_files

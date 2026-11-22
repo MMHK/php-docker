@@ -1,4 +1,3 @@
-version: "3.9"
 services:
   build-img:
     image: "mmhk/php-docker:nginx-ws-fpm"
