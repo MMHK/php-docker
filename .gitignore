@@ -1,1 +1,14 @@
 caddy_files/
+
+# local-only test fixtures (WAF site, frpc config)
+tests/
+
+# vendored upstream Coraza CRS ruleset, fetched locally for testing
+coraza/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

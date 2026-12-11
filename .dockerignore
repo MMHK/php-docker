@@ -16,3 +16,5 @@ LICENSE
 
 # untracked local leftovers
 caddy_files
+tests
+coraza
