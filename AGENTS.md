@@ -25,6 +25,19 @@ docker compose up -d php caddy            # UI at http://localhost:8081
 - Prefer `docker build` for a local single-arch image. `docker-compose.yml` lists two platforms; multi-arch output needs `docker buildx` (and `--push`, since a multi-arch manifest cannot be `--load`ed).
 - Start only `php caddy`. The `frpc` service expects a reachable frps at `192.168.33.6` (`tests/frpc.ini`, which is gitignored) and will restart-loop otherwise.
 - `tests/` is gitignored but is the live docroot/compose dependency (`tests/www/html`). A fresh clone has no `tests/`, so create fixtures locally; never commit them.
+- **Reuse the Go module/build cache for `xcaddy` experiments.** A throwaway builder container re-downloads every Go module on each run. Use a named Docker volume so repeated build-compatibility checks only download once:
+
+  ```shell
+  docker volume create xcaddy-cache
+  docker run --rm -v xcaddy-cache:/cache \
+    -e GOMODCACHE=/cache/gomod -e GOCACHE=/cache/go-build \
+    caddy:2.11.9-builder-alpine \
+    sh -c "xcaddy build \
+      --with github.com/caddy-dns/tencentcloud \
+      --with github.com/corazawaf/coraza-caddy@v2.6.2"
+  ```
+
+  First run populates the cache (roughly 2 minutes); later runs with the same volume take about 10 seconds and do not re-download modules. Change the builder tag and `--with` list as needed. Omit the cache volume only when intentionally verifying a clean build environment.
 
 ## How it is wired
 

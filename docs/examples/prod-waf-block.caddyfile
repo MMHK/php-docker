@@ -1,0 +1,61 @@
+# 來源：prod (mixmedia@192.168.33.8) /home/mixmedia/tools/demo3-server/caddy/Caddyfile 第 89–142 行
+# 擷取日期：2026-12-11
+# CRS：4.9.0-dev (commit d33dad89052ecc531641b047efcaae339c254362)
+# 引擎：coraza-caddy v2.0.0 / Caddy 2.8.4
+# 性質：逐字擷取（含已知問題），僅供對照與 review，不可直接部署。
+# 改進建議：docs/plans/2026-12-11-coraza-crs-upgrade.md §10
+
+(waf) {
+	@external_clients {
+		not remote_ip 127.0.0.1 ::1 192.168.0.0/16 10.0.0.0/8 172.16.0.0/12
+	}
+
+	route {
+		coraza_waf @external_clients {
+			load_owasp_crs
+
+			directives `
+			Include /etc/coraza/coraza.conf-recommended
+			Include /etc/coraza/coreruleset/crs-setup.conf.example
+			Include /etc/coraza/coreruleset/rules/*.conf
+			SecRuleEngine On
+
+			# --- 啟用 CRS 的 DOS 保護功能 ---
+			# 當請求被 WAF 攔截時，增加 DOS 計數器
+			SecAction \
+ "id:900700,\
+               phase:1,\
+               nolog,\
+               pass,\
+               t:none,\
+               setvar:'tx.dos_burst_time_slice=60',\
+               setvar:'tx.dos_counter_threshold=100',\
+               setvar:'tx.dos_block_timeout=600'"
+
+			# --- 自訂規則開始 ---
+
+			# 規則 ID: 999100
+			# 邏輯: 檢查 User-Agent 是否包含 bot, crawl, spider, slurp, headless 等關鍵字 (不分大小寫)
+			# 動作: 拒絕存取 (Deny), 回傳 403 Forbidden
+
+			SecRule REQUEST_HEADERS:User-Agent "@rx (?i)(bot|crawl|spider|slurp|headless|curl|wget|python|java)" \
+ "id:999100,\
+                    phase:1,\
+                    deny,\
+                    status:403,\
+                    msg:'Generic Bot Detected',\
+                    logdata:'Matched User-Agent: %{MATCHED_VAR}'"
+
+			# (可選) 攔截空的 User-Agent
+			SecRule REQUEST_HEADERS:User-Agent "^$" \
+ "id:999101,\
+                    phase:1,\
+                    deny,\
+                    status:403,\
+                    msg:'Empty User-Agent Detected'"
+
+			# --- 自訂規則結束 ---
+			`
+		}
+	}
+}
