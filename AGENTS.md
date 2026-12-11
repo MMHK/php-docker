@@ -4,7 +4,7 @@
 
 This repo uses **one branch per image variant** (PHP `7.x/8.x` FPM/CLI/nginx, Caddy WAF, etc.). Each branch is essentially standalone: one `Dockerfile` + `docker-compose.yml` + its own config. Do not assume files from `main` or other branches exist here.
 
-Current branch `caddy-2.8.4-with-waf` builds only the **Caddy + Coraza WAF** image (`mmhk/php-docker:caddy-2.8.4-with-waf`). PHP-FPM is pulled as the external image `mmhk/php-docker:8.0-fpm`; it is not built from this branch. `main` is the PHP 8.0 FPM image, not this Caddy image.
+Current branch `caddy-2.11.9-with-waf` builds only the **Caddy + Coraza WAF** image (`mmhk/php-docker:caddy-2.11.9-with-waf`). PHP-FPM is pulled as the external image `mmhk/php-docker:8.0-fpm`; it is not built from this branch. `main` is the PHP 8.0 FPM image, not this Caddy image.
 
 ## Working rules (mandatory)
 
@@ -18,7 +18,7 @@ Current branch `caddy-2.8.4-with-waf` builds only the **Caddy + Coraza WAF** ima
 
 ```shell
 git submodule update --init --recursive   # coraza/coreruleset is a submodule; Caddy fails to start without it
-docker build -t mmhk/php-docker:caddy-2.8.4-with-waf .
+docker build -t mmhk/php-docker:caddy-2.11.9-with-waf .
 docker compose up -d php caddy            # UI at http://localhost:8081
 ```
 
@@ -41,7 +41,7 @@ docker compose up -d php caddy            # UI at http://localhost:8081
 
 ## How it is wired
 
-- `Dockerfile`: `xcaddy build` against Caddy 2.8.4 with `coraza-caddy@v2.0.0` + `caddy-dnspodcn`; runtime is the official Caddy Alpine image, runs as `www-data` (uid/gid 1000). No PHP compiled here.
+- `Dockerfile`: `xcaddy build` against Caddy 2.11.9 with `coraza-caddy@v2.6.2` + `caddy-dns/tencentcloud`; runtime is the official Caddy Alpine image, runs as `www-data` (uid/gid 1000). No PHP compiled here. `caddy-dns/tencentcloud` is a temporary replacement for the in-house `mmhk/caddy-dnspodcn`, which is not yet adapted to Caddy 2.11.9 / libdns v1 (see the TODO in the `Dockerfile`); switch back once that adaptation lands.
 - `Caddyfile`: `order coraza_waf first` is required for Coraza. Site `:80` imports the `waf` snippet (includes `coraza.conf-recommended`, CRS setup, `rules/*.conf`) and proxies `*.php` to `php:9000` via `php_fastcgi`. Most security headers in the `security` snippet are deliberately commented out.
 - `coraza/coraza.conf-recommended`: `SecRuleEngine On` — WAF is blocking. The directory is mounted at `/etc/coraza`.
 - `coraza/coreruleset`: pinned OWASP CRS **4.31.0** submodule. Do not update/edit it as part of unrelated changes.
