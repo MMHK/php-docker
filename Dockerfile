@@ -1,5 +1,5 @@
-# Pinned: 1.31.9 fixes the 2026-11-18 security release (CVE-2026-123007 etc.)
-ARG NGINX_IMAGE=nginx:1.31.9-alpine
+# Track nginx stable channel; override with --build-arg to pin a version.
+ARG NGINX_IMAGE=nginx:stable-alpine
 
 # --- stage 1: render the template and fail the build on a broken config ---
 FROM ${NGINX_IMAGE} AS validate
