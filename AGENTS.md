@@ -41,7 +41,7 @@ docker compose up -d php caddy            # UI at http://localhost:8081
 
 ## How it is wired
 
-- `Dockerfile`: `xcaddy build` against Caddy 2.11.9 with `coraza-caddy@v2.6.2` + `caddy-dns/tencentcloud`; runtime is the official Caddy Alpine image, runs as `www-data` (uid/gid 1000). No PHP compiled here. `caddy-dns/tencentcloud` is a temporary replacement for the in-house `mmhk/caddy-dnspodcn`, which is not yet adapted to Caddy 2.11.9 / libdns v1 (see the TODO in the `Dockerfile`); switch back once that adaptation lands.
+- `Dockerfile`: `xcaddy build` against Caddy 2.11.9 with `coraza-caddy@v2.6.2` + `caddy-dnspodcn@v1.2.0` (libdns v1); runtime is the official Caddy Alpine image, runs as `www-data` (uid/gid 1000). No PHP compiled here.
 - `Caddyfile`: `order coraza_waf first` is required for Coraza. Site `:80` imports the `waf` snippet (includes `coraza.conf-recommended`, CRS setup, `rules/*.conf`) and proxies `*.php` to `php:9000` via `php_fastcgi`. Most security headers in the `security` snippet are deliberately commented out.
 - `coraza/coraza.conf-recommended`: `SecRuleEngine On` — WAF is blocking. The directory is mounted at `/etc/coraza`.
 - `coraza/coreruleset`: pinned OWASP CRS **4.31.0** submodule. Do not update/edit it as part of unrelated changes.

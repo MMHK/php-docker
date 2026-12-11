@@ -11,8 +11,7 @@ RUN apk add --no-cache git ca-certificates curl
 RUN go version \
   && xcaddy build \
   --output /usr/bin/caddy \
-  # TODO(dns): 换回 github.com/mmhk/caddy-dnspodcn（待其适配 Caddy 2.11.9 / libdns v1）
-  --with github.com/caddy-dns/tencentcloud \
+  --with github.com/mmhk/caddy-dnspodcn@v1.2.0 \
   --with github.com/corazawaf/coraza-caddy@v2.6.2
 
 FROM caddy:2.11.9-alpine
