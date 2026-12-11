@@ -44,7 +44,7 @@ docker compose up -d php caddy            # UI at http://localhost:8081
 - `Dockerfile`: `xcaddy build` against Caddy 2.8.4 with `coraza-caddy@v2.0.0` + `caddy-dnspodcn`; runtime is the official Caddy Alpine image, runs as `www-data` (uid/gid 1000). No PHP compiled here.
 - `Caddyfile`: `order coraza_waf first` is required for Coraza. Site `:80` imports the `waf` snippet (includes `coraza.conf-recommended`, CRS setup, `rules/*.conf`) and proxies `*.php` to `php:9000` via `php_fastcgi`. Most security headers in the `security` snippet are deliberately commented out.
 - `coraza/coraza.conf-recommended`: `SecRuleEngine On` — WAF is blocking. The directory is mounted at `/etc/coraza`.
-- `coraza/coreruleset`: pinned OWASP CRS **4.9.0-dev nightly** submodule. Do not update/edit it as part of unrelated changes.
+- `coraza/coreruleset`: pinned OWASP CRS **4.31.0** submodule. Do not update/edit it as part of unrelated changes.
 - `errors.html`: intentionally an IIS-style 404 page served by `handle_errors`. Not a real IIS log/artifact.
 
 ## Gotchas
