@@ -58,9 +58,11 @@
 }
 (waf) {
     coraza_waf {
-        include /etc/coraza/coraza.conf-recommended
-        include /etc/coraza/coreruleset/crs-setup.conf.example
-        include /etc/coraza/coreruleset/rules/*.conf
+        directives `
+            Include /etc/coraza/coraza.conf-recommended
+            Include /etc/coraza/coreruleset/crs-setup.conf.example
+            Include /etc/coraza/coreruleset/rules/*.conf
+        `
     }
 }
 (std_site) {
