@@ -271,7 +271,14 @@ docker exec caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
 
 ---
 
-## 10. 執行記錄（待填）
+## 10. 執行記錄
 
 - 2026-12-12：完成 prod 預檢（pull 新 image、三組 validate 測試、憑證盤點）；未變更 prod 設定。測試檔案已清除（`/tmp/prodtest`）。
-- 待補：Phase 1~4 結果、最終 digest、冒煙輸出。
+- 2026-12-13：Phase 1（日誌 + 低風險修正）完成：
+  - source 修改 + 備份：`Caddyfile.bak-20261213`、`oc.demo2...bak-20261213`、`coraza.conf-recommended.bak-20261213`。
+  - `versions 1.1`、200003 引號、access/audit log、`X-Transaction-Id` 全部上線。
+  - `caddy validate` → `Valid configuration`；`caddy reload` 成功，容器未重建。
+  - 外部 SQLi → 403，`audit.jsonl` 有 JSONL（含 `messages[]`），access log 可用 `X-Transaction-Id` 對上。
+  - 詳細記錄見 `2026-12-12-prod-waf-logging-rollout.md` §9。
+  - 待辦：logrotate（需 root）、Phase 2（CRS 4.31.0）、Phase 3（image 2.11.9）。
+- 待補：Phase 2~4 結果、冒煙輸出。

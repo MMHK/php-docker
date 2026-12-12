@@ -1,6 +1,6 @@
 # prod WAF 日誌上線計劃（demo3-server，零停機）
 
-- 狀態：**草案，待確認；尚未變更 prod**
+- 狀態：**已上線（2026-12-13）：access/audit log 與 versions/引號修正已套用；logrotate 待 root**
 - 建立日期：2026-12-12
 - 目標主機：`prod` = `mixmedia@192.168.33.8:22`（sshx profile `prod`）
 - 目標目錄：`$CADDY_DIR = /home/mixmedia/tools/demo3-server`
@@ -279,3 +279,30 @@ rm -rf coraza/logs
 3. audit 的請求標頭含 OAuth Cookie；是否接受 7 天後自動清掉，或要改成不含 `B`？
 4. 套用時間窗口（reload 本身零停機，但仍有設定變更風險），建議低峰期。
 5. prod 是否要同時把 `caddy/Caddyfile` 納入版控（例如複製到本 repo 的 `docs/examples/prod-caddyfile/`）？目前完全沒有 git。
+
+---
+
+## 9. 執行記錄
+
+### 2026-12-13 上線（完成）
+
+- 備份（prod）：`caddy/Caddyfile.bak-20261213`、`caddy/sites/oc.demo2.mixmedia.com.caddyfile.bak-20261213`、`coraza/coraza.conf-recommended.bak-20261213`。
+- 建立 `/home/mixmedia/tools/demo3-server/coraza/logs`（700）。
+- Caddyfile 變更：
+  - global 新增 `log access`：`/etc/coraza/logs/access.log`、50MiB×10、168h、`format json`、`include http.log.access`。
+  - `(log_file)`：`level ERROR` + `stdout` → `output discard`。
+  - `(waf)`：新增 `SecAuditEngine RelevantOnly`、`SecAuditLogRelevantStatus`、`SecAuditLog /etc/coraza/logs/audit.jsonl`、`Serial`、`JSON`、`ABKFHZ`；`SecRuleEngine` 改為 `{$WAF_RULE_ENGINE:On}`。
+  - `(production_error_hader)`：新增 `header X-Transaction-Id {http.transaction_id}`。
+- 一併修正升級阻塞：
+  - `caddy/sites/oc.demo2.mixmedia.com.caddyfile`：`versions http/1.1` → `versions 1.1`。
+  - `coraza/coraza.conf-recommended`：200003 補結尾引號。
+- `caddy validate` → `Valid configuration`。
+- `caddy reload` → 成功；`docker ps` 顯示 caddy `Up 33 hours`（未重建）。
+- 驗證：
+  - `access.log` 持續成長（含 200/403，96+ 筆 200）。
+  - 從外部發 SQLi → 403，回應帶 `X-Transaction-Id: SWdFwyFiSOGLgZBO`；access log 同 tx id 可對上。
+  - `audit.jsonl` 產生 JSONL，含 `transaction.id`、`messages[].data.id`；`chmod 600` 收緊權限。
+  - `docker logs` 無 audit 寫入錯誤、無 WAF 編譯錯誤。
+- 待辦：
+  - `logrotate`：prod 無免密 sudo，尚未安裝 `/etc/logrotate.d/waf`（需 root）；目前 audit 檔案成長需人工監看。
+  - 觀察到 `tls.obtain` 對 identifier `*` 重試（`subject '*' does not qualify for a public certificate`）；疑為既有 `* { import std_site }` 的行為，與本次變更無關，待另案確認。
