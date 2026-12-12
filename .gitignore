@@ -2,3 +2,6 @@
 /vendor
 /tests
 /caddy_files/
+/.env
+/.env.*
+/.opencode/
