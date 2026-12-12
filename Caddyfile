@@ -73,7 +73,7 @@
 	import security
 
 	#    tls sam@mixmedia.com {
-	#        dns dnspodcn {env.DNSPOD_APP_ID} {env.DNSPOD_APP_TOKEN}
+	#        dns tencentcloud {env.TENCENTCLOUD_SECRET_ID} {env.TENCENTCLOUD_SECRET_KEY}
 	#    }
 
 	header -Server

@@ -706,3 +706,11 @@ v2.6.2 -> caddy 2.11.4 coraza 3.8.1  crs 4.25.0   (go.mod 要求；实际用 2.1
 - 本地 `caddy-server`、`php-80-fpm` 容器仍在執行（`tests/` fixture 未提交）。
 - **prod 待辦**：prod 的 `coraza.conf-recommended` 是獨立檔案，需確認是否也有 200003 少引號問題；`Caddyfile` 亦為 prod 獨立檔案，若仍用 `include` 欄位會在 v2.6.2 產生棄用警告（不影響運作）。
 - **DNS provider**：`caddy-dnspodcn@v1.2.0` 已適配（`go.mod`：caddy v2.11.9 / libdns v1.1.1 / dnspodcn v1.2.0），Dockerfile 已釘此版本並重建驗證；prod 換鏡像後需確認 ACME DNS challenge 正常（3.8）。
+
+### 2026-12-12 DNS provider 決策變更（取代上述 §3.2）
+
+- 實查 prod 後確認：prod 使用 `acme_dns tencentcloud`（`dns.providers.tencentcloud v0.2.1`），且沒有其他部署依賴 `dns dnspodcn`。
+- 決策：`caddy-2.11.9-with-waf` image 改回官方 `github.com/caddy-dns/tencentcloud@v0.4.3`，移除 `dnspodcn`；prod Caddyfile 不需改動。
+- 詳細計劃：`docs/plans/2026-12-12-caddy-tencentcloud-provider-switch.md`。
+- 因此本文件 §3.2 的「最終用 dnspodcn」只保留為歷史記錄；現行 provider 以新計劃為準。
+- **2026-12-13 已重建並推送**：manifest digest `sha256:821ad75a8e799fad54ecf3aaab127d171efbb5b5e35cec7dd7c708deb9e12a16`（amd64 + arm64）；模組為 `dns.providers.tencentcloud v0.4.3` + `http.handlers.waf v2.6.2`，不再包含 dnspodcn。
