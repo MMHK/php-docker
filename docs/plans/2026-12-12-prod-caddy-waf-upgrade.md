@@ -316,3 +316,11 @@ docker exec caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
     - `caddy validate` → `Valid configuration`；`SecRuleEngine On`；容器未重建。
   - 影響：搜尋引擎將無法索引這些站台（刻意為之）。`@bots`（`*bot*`）仍會在 Caddy 層先擋 `bot` 類 UA，與 WAF 結果一致。
   - 930130 / 920440 在此窗口全部是 `.env`、`web.config`、備份檔掃描，屬真實攻擊，**不加例外**。
+- 2026-12-13：移除結尾的 `* { root * /var/www; import std_site }` catch-all：
+  - 原因：未知 Host 會落到此 block，以 `file_server` 直接服務 `/var/www`（可能讀到其他站台檔案），且 `*` 會觸發無效的 ACME 憑證申請（`subject '*' does not qualify...`，每 60 秒重試）。
+  - 曾嘗試 `* { respond 404 }`，但 `*` 被視為內部名稱而需要 local CA（`/data/caddy/pki/.../root.crt` 權限不足），`validate` / `reload` 失敗；已還原並改為**直接移除 block**。
+  - 現況：
+    - 未知 Host 的 HTTP → 308 導向 HTTPS；HTTPS 因無對應 SNI 憑證而 handshake 失敗（不會再服務 `/var/www`）。
+    - 已知站台不受影響（`demo2` 一般瀏覽器 UA → 404）。
+    - `identifier "*"` 的憑證重試已停止（reload 後 60 秒內 0 次）。
+  - 備份：`Caddyfile.bak-20261213-default404`。
