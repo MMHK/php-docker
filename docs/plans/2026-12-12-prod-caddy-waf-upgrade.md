@@ -302,13 +302,17 @@ docker exec caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
   - `docker exec caddy caddy reload ...`（不帶 `-e`）→ admin config `SecRuleEngine On`；容器 `Up`（未重建）。
   - 冒煙：瀏覽器 UA 的 `GET /` → 404（正常），SQLi → 403，LFI → 403；`WAF rule violation detected` 與 audit 持續寫入。
   - 目前狀態：Caddy 2.11.9 + CRS 4.31.0 + `On` + access/audit log + logrotate。
-- 2026-12-13：第一輪 FP 調參（`999100`）：
-  - 資料：445 筆 audit（約 50 分鐘），999100 命中 139 筆，其中 **121 筆是合法抓取器**（meta-webindexer 107、Baiduspider 14），其餘為 curl/測試與少數未知 bot。
-  - 變更（prod `Caddyfile`，備份 `Caddyfile.bak-20261213-fp`）：
-    - 新增 `999099`（phase 1，`pass,nolog`）：對 `facebookexternalhit|meta-webindexer|Googlebot|bingbot|Applebot|Baiduspider|YandexBot|DuckDuckBot` 執行 `ctl:ruleRemoveById=999100`。
-    - 收窄 `999100` 正則：`curl/`、`wget/`、`python[-a-z]*/`、`java/[0-9]`（不再裸匹配 `java`）。
+- 2026-12-13：`999100` 調整（**封鎖搜尋引擎爬蟲**，非放行）：
+  - 資料：445 筆 audit（約 50 分鐘），999100 命中 139 筆，其中 121 筆是搜尋引擎/預覽抓取器（meta-webindexer 107、Baiduspider 14）。
+  - 決策：依需求**封鎖** search engine crawler，而不是放行（原本曾短暫加入 `999099` 白名單，已移除）。
+  - 變更（prod `Caddyfile`，備份 `Caddyfile.bak-20261213-fp`、`Caddyfile.bak-20261213-crawler`）：
+    - 移除 `999099` 白名單。
+    - 收窄並擴充 `999100` 正則：`(?i)(bot|crawl|spider|slurp|headless|curl/|wget/|python[-a-z]*/|java/[0-9]|meta-webindexer|meta-externalagent|facebookexternalhit|epochal-search)`
+    - `bot`/`spider` 已覆蓋 Googlebot、bingbot、YandexBot、DuckDuckBot、Baiduspider、Bytespider、GPTBot 等；額外列出不含 `bot`/`spider` 的 meta 與 epochal。
   - 驗證（外部請求）：
-    - meta-webindexer / Baiduspider / `MyJavaApp` → 404（不再誤攔）
-    - `curl/8.13`、`Java/1.8`、`python-requests/2.31` → 403（仍攔）
+    - meta-webindexer / facebookexternalhit / Baiduspider / Googlebot / bingbot → **403**
+    - 一般瀏覽器 UA → 404（不受影響）
+    - `curl/8.13` → 403
     - `caddy validate` → `Valid configuration`；`SecRuleEngine On`；容器未重建。
+  - 影響：搜尋引擎將無法索引這些站台（刻意為之）。`@bots`（`*bot*`）仍會在 Caddy 層先擋 `bot` 類 UA，與 WAF 結果一致。
   - 930130 / 920440 在此窗口全部是 `.env`、`web.config`、備份檔掃描，屬真實攻擊，**不加例外**。
