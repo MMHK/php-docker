@@ -1,6 +1,6 @@
 # prod Caddy + WAF 升級計劃（33.8 / demo3-server）
 
-- 狀態：**Phase 1–3 已完成（日誌、CRS 4.31.0、Caddy 2.11.9）；目前 WAF 為 `DetectionOnly` 觀察期**
+- 狀態：**已完成升級並切回 `SecRuleEngine On`（2026-12-13）；持續觀察**
 - 建立日期：2026-12-12
 - 目標主機：`prod` = `mixmedia@192.168.33.8:22`（sshx profile `prod`）
 - 目標目錄：`$CADDY_DIR = /home/mixmedia/tools/demo3-server`
@@ -295,3 +295,10 @@ docker exec caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
   - 觀察模式：`docker exec -e WAF_RULE_ENGINE=DetectionOnly caddy caddy reload` → admin config 顯示 `SecRuleEngine DetectionOnly`；SQLi 不再 403（404），audit 仍記錄 999100/942100。
   - **注意**：`DetectionOnly` 只存在於 reload 後的執行中 config；容器若重啟會回到預設 `On`（安全側）。
   - 待辦：觀察 24h → 切回 `On`（`docker exec caddy caddy reload ...`，不帶 `-e`）；之後憑證續期與 traffic 再觀察。
+- 2026-12-13：切回攔截模式（`On`）：
+  - 觀察窗（約 26 分鐘、75 筆 audit）分析：
+    - 規則命中：949110=39、930130=37、999100=36、930110=9、920440=8、930100=3、942100=2。
+    - 樣本都是 `/web.config`、ASP.NET 路徑穿越、SQLi、`curl`/bot UA，**未見明顯誤報**。
+  - `docker exec caddy caddy reload ...`（不帶 `-e`）→ admin config `SecRuleEngine On`；容器 `Up`（未重建）。
+  - 冒煙：瀏覽器 UA 的 `GET /` → 404（正常），SQLi → 403，LFI → 403；`WAF rule violation detected` 與 audit 持續寫入。
+  - 目前狀態：Caddy 2.11.9 + CRS 4.31.0 + `On` + access/audit log + logrotate。
