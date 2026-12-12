@@ -304,5 +304,5 @@ rm -rf coraza/logs
   - `audit.jsonl` 產生 JSONL，含 `transaction.id`、`messages[].data.id`；`chmod 600` 收緊權限。
   - `docker logs` 無 audit 寫入錯誤、無 WAF 編譯錯誤。
 - 待辦：
-  - `logrotate`：prod 無免密 sudo，尚未安裝 `/etc/logrotate.d/waf`（需 root）；目前 audit 檔案成長需人工監看。
+  - ~~`logrotate`：prod 無免密 sudo，尚未安裝 `/etc/logrotate.d/waf`（需 root）~~ → **2026-12-13 已安裝**：`daily` + `size 100M`、保留 7 份、`copytruncate`、`compress`/`delaycompress`；設定由 `sudo /home/mixmedia/temp/setup-logrotate.sh` 寫入並已核對。
   - 觀察到 `tls.obtain` 對 identifier `*` 重試（`subject '*' does not qualify for a public certificate`）；疑為既有 `* { import std_site }` 的行為，與本次變更無關，待另案確認。
