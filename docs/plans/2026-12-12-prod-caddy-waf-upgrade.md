@@ -302,3 +302,13 @@ docker exec caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
   - `docker exec caddy caddy reload ...`（不帶 `-e`）→ admin config `SecRuleEngine On`；容器 `Up`（未重建）。
   - 冒煙：瀏覽器 UA 的 `GET /` → 404（正常），SQLi → 403，LFI → 403；`WAF rule violation detected` 與 audit 持續寫入。
   - 目前狀態：Caddy 2.11.9 + CRS 4.31.0 + `On` + access/audit log + logrotate。
+- 2026-12-13：第一輪 FP 調參（`999100`）：
+  - 資料：445 筆 audit（約 50 分鐘），999100 命中 139 筆，其中 **121 筆是合法抓取器**（meta-webindexer 107、Baiduspider 14），其餘為 curl/測試與少數未知 bot。
+  - 變更（prod `Caddyfile`，備份 `Caddyfile.bak-20261213-fp`）：
+    - 新增 `999099`（phase 1，`pass,nolog`）：對 `facebookexternalhit|meta-webindexer|Googlebot|bingbot|Applebot|Baiduspider|YandexBot|DuckDuckBot` 執行 `ctl:ruleRemoveById=999100`。
+    - 收窄 `999100` 正則：`curl/`、`wget/`、`python[-a-z]*/`、`java/[0-9]`（不再裸匹配 `java`）。
+  - 驗證（外部請求）：
+    - meta-webindexer / Baiduspider / `MyJavaApp` → 404（不再誤攔）
+    - `curl/8.13`、`Java/1.8`、`python-requests/2.31` → 403（仍攔）
+    - `caddy validate` → `Valid configuration`；`SecRuleEngine On`；容器未重建。
+  - 930130 / 920440 在此窗口全部是 `.env`、`web.config`、備份檔掃描，屬真實攻擊，**不加例外**。
