@@ -1,6 +1,6 @@
 # prod Caddy + WAF 升級計劃（33.8 / demo3-server）
 
-- 狀態：**草案，待確認；尚未變更 prod 任何設定或容器**
+- 狀態：**Phase 1–3 已完成（日誌、CRS 4.31.0、Caddy 2.11.9）；目前 WAF 為 `DetectionOnly` 觀察期**
 - 建立日期：2026-12-12
 - 目標主機：`prod` = `mixmedia@192.168.33.8:22`（sshx profile `prod`）
 - 目標目錄：`$CADDY_DIR = /home/mixmedia/tools/demo3-server`
@@ -281,4 +281,17 @@ docker exec caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
   - 外部 SQLi → 403，`audit.jsonl` 有 JSONL（含 `messages[]`），access log 可用 `X-Transaction-Id` 對上。
   - 詳細記錄見 `2026-12-12-prod-waf-logging-rollout.md` §9。
   - 待辦：logrotate（需 root）、Phase 2（CRS 4.31.0）、Phase 3（image 2.11.9）。
-- 待補：Phase 2~4 結果、冒煙輸出。
+- 2026-12-13：Phase 2 + 3 合併窗口完成（CRS 4.31.0 + Caddy 2.11.9）：
+  - 備份：`docker-compose.yml.bak-20261213`；CRS 原 commit `d33dad8`（nightly）。
+  - `git fetch --tags` → `checkout v4.31.0`（`af4996c05`，detached HEAD，`rules/*.conf` = 27）。
+  - compose image：`caddy-2.8.4-with-waf` → `caddy-2.11.9-with-waf`；`docker compose up -d caddy` 重建。
+  - 實查：`caddy version` = 2.11.9、`http.handlers.waf v2.6.2`、`dns.providers.tencentcloud v0.4.3`；容器 `restarts=0`。
+  - 新 image + prod 原設定 + CRS 4.31.0 的 throwaway `validate` → `Valid configuration`。
+  - 冒煙（外部請求）：
+    - 瀏覽器 UA：`demo2` root 404、`cliq` 502、`goutal` 500（後兩者為既有應用錯誤）。
+    - 瀏覽器 UA + SQLi → 403（942100 + 949110），日誌 `ver "OWASP_CRS/4.31.0"`。
+    - `curl` UA 仍被 999100 攔（預期，既有自訂規則）。
+    - `audit.jsonl` 持續寫入，access log 可關聯。
+  - 觀察模式：`docker exec -e WAF_RULE_ENGINE=DetectionOnly caddy caddy reload` → admin config 顯示 `SecRuleEngine DetectionOnly`；SQLi 不再 403（404），audit 仍記錄 999100/942100。
+  - **注意**：`DetectionOnly` 只存在於 reload 後的執行中 config；容器若重啟會回到預設 `On`（安全側）。
+  - 待辦：觀察 24h → 切回 `On`（`docker exec caddy caddy reload ...`，不帶 `-e`）；之後憑證續期與 traffic 再觀察。
