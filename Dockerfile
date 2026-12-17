@@ -30,6 +30,9 @@
 
 FROM debian:bullseye-slim AS base
 
+# 鎖定 UTF-8 語系，防範 CVE-2026-128988
+ENV LANG=C.UTF-8 LC_ALL=C.UTF-8
+
 # Debian bullseye is EOL: point apt at the frozen archive mirrors, otherwise
 # deb.debian.org/debian-security returns 404 for bullseye packages (2026+).
 RUN set -eux; \
@@ -199,6 +202,8 @@ ENV WWW_GID=1000
 # zz-cve-*.ini and the marker file are copied at the bottom; this mirror of the
 # marker is visible in phpinfo() under Environment / $_SERVER / $_ENV.
 ENV PHP_CVE_PATCHES="CVE-2026-109618,CVE-2026-109619"
+# mitigation only (no upstream patch): JIT disabled via zz-cve-2026-150691.ini
+ENV PHP_CVE_MITIGATIONS="CVE-2026-150691"
 
 # Runtime libraries only. Keep this list in sync with
 # `ldd /usr/local/bin/php /usr/local/sbin/php-fpm` after a build; the CI/dev
@@ -307,6 +312,9 @@ COPY ca-bundle.ini /usr/local/etc/php/conf.d/ca-bundle.ini
 COPY cve-2026-109618-109619.patched /usr/local/etc/php/cve-2026-109618-109619.patched
 # same marker, but visible on phpinfo() under "Additional .ini files parsed"
 COPY --chmod=0644 cve-2026-109618-109619.ini /usr/local/etc/php/conf.d/zz-cve-2026-109618-109619.ini
+# CVE-2026-150691 mitigation (no upstream patch for 8.0): disables JIT.
+# zz- prefix loads after opcache.ini, overriding jit=tracing / buffer_size=128M.
+COPY --chmod=0644 cve-2026-150691.ini /usr/local/etc/php/conf.d/zz-cve-2026-150691.ini
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 

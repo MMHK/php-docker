@@ -33,6 +33,8 @@
 |-|-|-|
 |WWW_UID|www-data(容器自带fpm执行账户)账户的UID|1000|
 |WWW_GID|www-data(容器自带fpm执行账户)账户的GID|1000|
+|LANG|系统语系（鎖定 UTF-8，防範 CVE-2026-128988）|C.UTF-8|
+|LC_ALL|同上（覆盖所有类别）|C.UTF-8|
 
 ### 來源與安全修補
 
@@ -45,6 +47,10 @@ backport 補丁修補 **CVE-2026-109618 / CVE-2026-109619**（PHP2Shell）：
 - 映像內含證明檔 `/usr/local/etc/php/cve-2026-109618-109619.patched`。
 - `phpinfo()` 另可見兩個標識：`Additional .ini files parsed` 內的
   `zz-cve-2026-109618-109619.ini`，以及環境變數 `PHP_CVE_PATCHES`。
+- **CVE-2026-150691**（PHP 8.0 無官方 patch）：以 `zz-cve-2026-150691.ini`
+  停用 JIT（`opcache.jit=disable`、`opcache.jit_buffer_size=0`）作為緩解措施；
+  `phpinfo()` 可見 `PHP_CVE_MITIGATIONS=CVE-2026-150691`。此為 mitigation，非 patch。
+- **CVE-2026-128988**：鎖定 `LANG=C.UTF-8` / `LC_ALL=C.UTF-8` 防範語系相關問題。
 - 所有建置輸入都固定：PHP tarball、CVE 補丁、PECL 擴充 tarball
   （`scripts/build-php-static.sh`）與 Composer 版本（2.11.2 phar + checksum）。
 
@@ -91,17 +97,17 @@ docker-php-ext-static-install calendar   # 需要先安裝該擴充的系統依�
 
 ### OPcache / JIT
 
-通过独立的 `opcache.ini` 配置，已启用 JIT tracing 模式：
+`opcache.ini` 原始設定為 JIT tracing，但建置時會載入排序在後的
+`zz-cve-2026-150691.ini`（因應**沒有官方 patch 的 CVE-2026-150691**），
+覆寫為停用 JIT：
 
 | 设置 | 值 |
 |-|-|
 |opcache.enable|1|
-|opcache.jit|tracing|
-|opcache.jit_buffer_size|128M|
+|opcache.jit|disable（由 `zz-cve-2026-150691.ini` 覆寫）|
+|opcache.jit_buffer_size|0（由 `zz-cve-2026-150691.ini` 覆寫）|
 
-如需调整，修改 `opcache.ini` 后重新构建镜像即可。
-
-> **注意**：PHP 8.0 的 JIT 默认为 `opcache.jit=tracing` 和 `opcache.jit_buffer_size=0`（禁用）。设置 `jit_buffer_size` 后 JIT 才会生效。
+> **注意**：PHP 8.0 的 JIT 默認為 `opcache.jit=tracing` 和 `opcache.jit_buffer_size=0`（禁用）。設置 `jit_buffer_size` 後 JIT 才會生效；本鏡像因 CVE-2026-150691 強制保持停用。若以 volume 掛載自訂 ini，請使用 `99-` 等排在前面的檔名，否則會蓋過（或需自行維持）此緩解設定。
 
 ### RUN
 

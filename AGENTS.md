@@ -108,6 +108,13 @@ with a single-arch image.
 - Timezone is hardcoded to `Asia/Hong_Kong` in the Dockerfile.
 - `pm.max_requests = 5` in FPM config (intentionally low — forces frequent worker
   recycling).
+- **UTF-8 locale lock**: `ENV LANG=C.UTF-8 LC_ALL=C.UTF-8` right after `FROM`
+  (CVE-2026-128988). Uses glibc's built-in `C.UTF-8`; no `locales` package.
+- **CVE-2026-150691** has no upstream patch for 8.0. Mitigation only: JIT is
+  disabled via `cve-2026-150691.ini` copied to `conf.d/zz-cve-2026-150691.ini`
+  (`opcache.jit=disable`, `opcache.jit_buffer_size=0`). The `zz-` filename loads
+  after `opcache.ini`, overriding its `tracing` / `128M`. It is listed in
+  `ENV PHP_CVE_MITIGATIONS` (not `PHP_CVE_PATCHES`) and has no `.patched` marker.
 - Entrypoint sets `umask 0000` (world-writable files).
 - Composer is a pinned 2.11.2 phar (`ADD --checksum`), not something installed by
   an extension installer.
