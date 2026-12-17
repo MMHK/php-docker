@@ -14,6 +14,9 @@
 
 FROM debian:bullseye-slim AS base
 
+# 鎖定 UTF-8 語系，防範 CVE-2026-128988
+ENV LANG=C.UTF-8 LC_ALL=C.UTF-8
+
 # Debian bullseye is EOL: point apt at the frozen archive mirrors, otherwise
 # deb.debian.org/debian-security returns 404 for bullseye packages (2026+).
 RUN set -eux; \
@@ -267,6 +270,7 @@ COPY file-upload.conf /usr/local/etc/php-fpm.d/file-upload.conf
 COPY ca-bundle.ini /usr/local/etc/php/conf.d/ca-bundle.ini
 COPY cve-2026-109618-109619.patched /usr/local/etc/php/cve-2026-109618-109619.patched
 COPY cve-2026-109618-109619.ini /usr/local/etc/php/conf.d/zz-cve-2026-109618-109619.ini
+COPY cve-2026-128988-151070.ini /usr/local/etc/php/conf.d/zz-cve-2026-128988-151070.ini
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 

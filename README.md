@@ -69,6 +69,11 @@ PECL 扩展需先把源码放进 builder 的 `/usr/src/php/ext/<name>`；脚本�
 - 镜像内含证明文件 `/usr/local/etc/php/cve-2026-109618-109619.patched`；
   `phpinfo()` 会列出 `zz-cve-2026-109618-109619.ini`，并显示
   `PHP_CVE_PATCHES`。
+- PHP 7.4 已 EOL，CVE-2026-128988 / CVE-2026-151070 无官方修复版，镜像以设定层缓解：
+  `ENV LANG=C.UTF-8 LC_ALL=C.UTF-8`，以及 `zz-cve-2026-128988-151070.ini`
+  （`zend.exception_ignore_args = On`、`default_charset = "UTF-8"`、
+  `memory_limit = -1`）。CVE-2026-151070 的 mysqlnd gb18030 SQL injection
+  仍需应用使用 `utf8mb4` 连线并关闭 `PDO::ATTR_EMULATE_PREPARES`（或改用 server-side prepare）。
 - PHP 的 trust store 使用 `/usr/local/share/ca-certificates/cacert.pem`，
   由 `ca-bundle.ini` 绑定 `openssl.cafile` 与 `curl.cainfo`；系统
   `/etc/ssl/certs` 不变。
