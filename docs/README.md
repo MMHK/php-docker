@@ -10,6 +10,7 @@
 | [`php-8.0-cve-2026-109618-109619-patch.md`](plans/php-8.0-cve-2026-109618-109619-patch.md) | 從 8.0.30 原始碼編譯並套用 CVE backport 補丁 | ✅ 現行 |
 | [`php-8.0-ca-bundle-fix.md`](plans/php-8.0-ca-bundle-fix.md) | 以固定日期 CA bundle 取代 EOL 的系統憑證 | ✅ 現行 |
 | [`php-8.0-static-extensions.md`](plans/php-8.0-static-extensions.md) | 擴充靜態內嵌 + 三階段建置（本專案目前的擴充編譯方式） | ✅ 現行 |
+| [`php-8.0-cve-2026-128988-150691.md`](plans/php-8.0-cve-2026-128988-150691.md) | 鎖定 UTF-8 語系與停用 JIT 緩解 CVE | ✅ 現行 |
 
 ## 歷史文件（`docs/archive/`）
 
@@ -23,7 +24,8 @@
 2. `docs/plans/php-8.0-static-extensions.md` — 目前如何編譯 PHP 與擴充
 3. `docs/plans/php-8.0-cve-2026-109618-109619-patch.md` — CVE 補丁來源與驗證
 4. `docs/plans/php-8.0-ca-bundle-fix.md` — CA bundle 的來源與 pin 方式
-5. `scripts/README.md` — 建置腳本與「新增/升級擴充」流程
+5. `docs/plans/php-8.0-cve-2026-128988-150691.md` — 語系鎖定與 JIT 停用對策
+6. `scripts/README.md` — 建置腳本與「新增/升級擴充」流程
 
 ## 撰寫與歸檔規則
 
